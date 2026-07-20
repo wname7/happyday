@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070509" />
+  <title>Una carta para ti 💜</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-light ambient-light--one"></div>
+  <div class="ambient-light ambient-light--two"></div>
+
+  <div id="petals" class="petals" aria-hidden="true"></div>
+
+  <button id="musicButton" class="music-button" aria-label="Activar o pausar música">
+    <span class="music-icon">♫</span>
+    <span id="musicText">Música</span>
+  </button>
+
+  <audio id="backgroundMusic" loop preload="auto">
+    <source src="musica.mp3" type="audio/mpeg" />
+  </audio>
+
+  <main class="scene">
+    <section class="intro" id="intro">
+      <p class="eyebrow">Hay algo especial para ti</p>
+      <h1>Una pequeña carta</h1>
+      <p class="instruction">Toca el sobre para abrirlo</p>
+    </section>
+
+    <section class="envelope-stage" id="envelopeStage">
+      <button class="envelope" id="envelope" aria-label="Abrir la carta">
+        <span class="envelope__back"></span>
+        <span class="envelope__letter-preview">
+          <span class="mini-heart">♥</span>
+        </span>
+        <span class="envelope__left"></span>
+        <span class="envelope__right"></span>
+        <span class="envelope__bottom"></span>
+        <span class="envelope__flap"></span>
+        <span class="envelope__seal">♥</span>
+      </button>
+    </section>
+
+    <section class="letter-wrap" id="letterWrap" aria-live="polite">
+      <article class="letter">
+        <div class="letter__tulip letter__tulip--left" aria-hidden="true">🌷</div>
+        <div class="letter__tulip letter__tulip--right" aria-hidden="true">🌷</div>
+
+        <p class="letter__date">Para una persona muy especial</p>
+        <h2>Feliz cumpleaños 💜</h2>
+
+        <div class="letter__content">
+          <p id="typedText"></p>
+          <span class="cursor" id="cursor">|</span>
+        </div>
+
+        <p class="signature" id="signature">Con mucho cariño,<br><strong>Abraham</strong></p>
+
+        <button class="continue-button" id="continueButton">
+          Ver nuestros recuerdos
+          <span>↓</span>
+        </button>
+      </article>
+    </section>
+
+    <section class="memories" id="memories">
+      <div class="memories__header">
+        <p class="eyebrow">Algunos momentos bonitos</p>
+        <h2>Recuerdos contigo</h2>
+      </div>
+
+      <div class="photo-grid">
+        <figure class="photo-card">
+          <img src="foto1.jpg" alt="Nuestro recuerdo número uno" />
+          <figcaption>Un momento que siempre guardaré ✨</figcaption>
+        </figure>
+
+        <figure class="photo-card">
+          <img src="foto2.jpg" alt="Nuestro recuerdo número dos" />
+          <figcaption>Gracias por tantas sonrisas 💜</figcaption>
+        </figure>
+
+        <figure class="photo-card">
+          <img src="foto3.jpg" alt="Nuestro recuerdo número tres" />
+          <figcaption>Que vengan muchos recuerdos más 🌷</figcaption>
+        </figure>
+      </div>
+
+      <div class="final-message">
+        <span>♡</span>
+        <p>Espero que hoy sea tan bonito como tú.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

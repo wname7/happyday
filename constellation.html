@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+
+  <title>Constelación de Cumpleaños</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: Arial, Helvetica, sans-serif;
+      touch-action: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .intro {
+      position: fixed;
+      left: 50%;
+      bottom: 8%;
+      transform: translateX(-50%);
+      z-index: 2;
+
+      width: min(90%, 600px);
+      text-align: center;
+
+      color: rgba(255, 255, 255, 0.75);
+      font-size: clamp(0.85rem, 2vw, 1.1rem);
+      letter-spacing: 0.12em;
+
+      pointer-events: none;
+
+      animation: aparecer 2s ease forwards;
+      transition:
+        opacity 0.8s ease,
+        transform 0.8s ease;
+    }
+
+    .intro.oculto {
+      opacity: 0;
+      transform: translate(-50%, 20px);
+    }
+
+    .progreso {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+
+      display: flex;
+      gap: 10px;
+
+      pointer-events: none;
+    }
+
+    .punto {
+      width: 7px;
+      height: 7px;
+
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+
+      box-shadow: 0 0 8px transparent;
+
+      transition:
+        transform 0.4s ease,
+        background 0.4s ease,
+        box-shadow 0.4s ease;
+    }
+
+    .punto.activo {
+      background: white;
+      transform: scale(1.35);
+      box-shadow:
+        0 0 8px white,
+        0 0 18px rgba(130, 185, 255, 0.8);
+    }
+
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="progreso">
+    <span class="punto activo"></span>
+    <span class="punto"></span>
+    <span class="punto"></span>
+    <span class="punto"></span>
+  </div>
+
+  <p class="intro" id="intro">
+    Mueve el mouse o desliza el dedo entre las estrellas:D
+  </p>
+
+  <script>
+    /*
+      =====================================================
+      PERSONALIZACIÓN
+      =====================================================
+    */
+
+    const NOMBRE = "Kristal";
+
+    const FRASES = [
+      "Feliz\nCumpleaños",
+      NOMBRE,
+      "CORAZON"
+    ];
+
+    /*
+      =====================================================
+      CONFIGURACIÓN GENERAL
+      =====================================================
+    */
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const intro = document.getElementById("intro");
+    const indicadores = [...document.querySelectorAll(".punto")];
+
+    let ancho = window.innerWidth;
+    let alto = window.innerHeight;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+    let particulas = [];
+    let estrellasFondo = [];
+
+    let etapa = 0;
+    let movimientoAcumulado = 0;
+    let ultimoCambio = 0;
+    let usuarioInteractuo = false;
+
+    const mouse = {
+      x: ancho / 2,
+      y: alto / 2,
+      activo: false,
+      anteriorX: ancho / 2,
+      anteriorY: alto / 2
+    };
+
+    /*
+      =====================================================
+      CLASE DE PARTÍCULA
+      =====================================================
+    */
+
+    class Particula {
+      constructor(x, y, indice) {
+        this.x = Math.random() * ancho;
+        this.y = Math.random() * alto;
+
+        this.origenX = x;
+        this.origenY = y;
+
+        this.objetivoX = x;
+        this.objetivoY = y;
+
+        this.vx = 0;
+        this.vy = 0;
+
+        this.indice = indice;
+
+        this.radio = Math.random() * 1.5 + 0.7;
+        this.brillo = Math.random() * 0.5 + 0.5;
+        this.parpadeo = Math.random() * Math.PI * 2;
+
+        this.retraso = Math.random() * 18;
+      }
+
+      actualizar(tiempo) {
+        const dxMouse = this.x - mouse.x;
+        const dyMouse = this.y - mouse.y;
+        const distanciaMouse = Math.sqrt(
+          dxMouse * dxMouse + dyMouse * dyMouse
+        );
+
+        const radioInteraccion = 130;
+
+        if (mouse.activo && distanciaMouse < radioInteraccion) {
+          const fuerza =
+            (radioInteraccion - distanciaMouse) /
+            radioInteraccion;
+
+          const angulo = Math.atan2(dyMouse, dxMouse);
+
+          this.vx += Math.cos(angulo) * fuerza * 0.85;
+          this.vy += Math.sin(angulo) * fuerza * 0.85;
+        }
+
+        const dx = this.objetivoX - this.x;
+        const dy = this.objetivoY - this.y;
+
+        const suavidad = etapa === 0 ? 0.002 : 0.018;
+
+        this.vx += dx * suavidad;
+        this.vy += dy * suavidad;
+
+        this.vx *= 0.88;
+        this.vy *= 0.88;
+
+        this.x += this.vx;
+        this.y += this.vy;
+
+        this.parpadeo += 0.025;
+
+        const pulso =
+          0.7 +
+          Math.sin(this.parpadeo + tiempo * 0.001) * 0.3;
+
+        this.brillo = pulso;
+      }
+
+      dibujar() {
+        const intensidad = Math.max(0.2, this.brillo);
+
+        ctx.beginPath();
+        ctx.arc(
+          this.x,
+          this.y,
+          this.radio * intensidad,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fillStyle = `rgba(
+          220,
+          235,
+          255,
+          ${0.45 + intensidad * 0.55}
+        )`;
+
+        ctx.shadowBlur = 8 + intensidad * 8;
+        ctx.shadowColor = "rgba(125, 185, 255, 0.9)";
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    /*
+      =====================================================
+      AJUSTAR CANVAS
+      =====================================================
+    */
+
+    function ajustarCanvas() {
+      ancho = window.innerWidth;
+      alto = window.innerHeight;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = ancho * pixelRatio;
+      canvas.height = alto * pixelRatio;
+
+      canvas.style.width = `${ancho}px`;
+      canvas.style.height = `${alto}px`;
+
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      crearFondo();
+
+      if (particulas.length === 0) {
+        crearParticulasIniciales();
+      } else {
+        aplicarEtapa(etapa, true);
+      }
+    }
+
+    /*
+      =====================================================
+      ESTRELLAS DEL FONDO
+      =====================================================
+    */
+
+    function crearFondo() {
+      estrellasFondo = [];
+
+      const cantidad = Math.floor(
+        Math.min(260, (ancho * alto) / 6000)
+      );
+
+      for (let i = 0; i < cantidad; i++) {
+        estrellasFondo.push({
+          x: Math.random() * ancho,
+          y: Math.random() * alto,
+          radio: Math.random() * 1.1 + 0.2,
+          brillo: Math.random(),
+          velocidad: Math.random() * 0.015 + 0.004
+        });
+      }
+    }
+
+    function dibujarFondo() {
+      for (const estrella of estrellasFondo) {
+        estrella.brillo += estrella.velocidad;
+
+        const alpha =
+          0.15 +
+          Math.abs(Math.sin(estrella.brillo)) * 0.55;
+
+        ctx.beginPath();
+        ctx.arc(
+          estrella.x,
+          estrella.y,
+          estrella.radio,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.fill();
+      }
+    }
+
+    /*
+      =====================================================
+      PARTÍCULAS INICIALES
+      =====================================================
+    */
+
+    function crearParticulasIniciales() {
+      const cantidad =
+        ancho < 600 ? 650 : 1100;
+
+      particulas = [];
+
+      for (let i = 0; i < cantidad; i++) {
+        const x = Math.random() * ancho;
+        const y = Math.random() * alto;
+
+        const particula = new Particula(x, y, i);
+
+        particula.objetivoX = x;
+        particula.objetivoY = y;
+
+        particulas.push(particula);
+      }
+    }
+
+    /*
+      =====================================================
+      CREAR PUNTOS A PARTIR DE TEXTO
+      =====================================================
+    */
+
+    function obtenerPuntosTexto(texto) {
+      const canvasTemporal = document.createElement("canvas");
+      const contextoTemporal = canvasTemporal.getContext("2d");
+
+      canvasTemporal.width = ancho;
+      canvasTemporal.height = alto;
+
+      const lineas = texto.split("\n");
+
+      let tamanoFuente;
+
+      if (ancho < 500) {
+        tamanoFuente = Math.min(ancho * 0.15, 64);
+      } else {
+        tamanoFuente = Math.min(ancho * 0.105, 120);
+      }
+
+      if (texto.length > 16) {
+        tamanoFuente *= 0.82;
+      }
+
+      contextoTemporal.fillStyle = "white";
+      contextoTemporal.textAlign = "center";
+      contextoTemporal.textBaseline = "middle";
+      contextoTemporal.font =
+        `900 ${tamanoFuente}px Arial, sans-serif`;
+
+      const alturaLinea = tamanoFuente * 1.08;
+      const alturaTotal = alturaLinea * lineas.length;
+
+      lineas.forEach((linea, indice) => {
+        const y =
+          alto / 2 -
+          alturaTotal / 2 +
+          alturaLinea / 2 +
+          indice * alturaLinea;
+
+        contextoTemporal.fillText(
+          linea,
+          ancho / 2,
+          y
+        );
+      });
+
+      return extraerPixeles(
+        contextoTemporal,
+        canvasTemporal
+      );
+    }
+
+    /*
+      =====================================================
+      CREAR PUNTOS DEL CORAZÓN
+      =====================================================
+    */
+
+    function obtenerPuntosCorazon() {
+      const canvasTemporal = document.createElement("canvas");
+      const contextoTemporal = canvasTemporal.getContext("2d");
+
+      canvasTemporal.width = ancho;
+      canvasTemporal.height = alto;
+
+      const escala = Math.min(
+        ancho * 0.018,
+        alto * 0.022
+      );
+
+      contextoTemporal.save();
+
+      contextoTemporal.translate(
+        ancho / 2,
+        alto / 2 - escala * 2
+      );
+
+      contextoTemporal.beginPath();
+
+      let primerPunto = true;
+
+      for (
+        let angulo = 0;
+        angulo <= Math.PI * 2;
+        angulo += 0.008
+      ) {
+        const x =
+          16 * Math.pow(Math.sin(angulo), 3);
+
+        const y =
+          -(
+            13 * Math.cos(angulo) -
+            5 * Math.cos(2 * angulo) -
+            2 * Math.cos(3 * angulo) -
+            Math.cos(4 * angulo)
+          );
+
+        if (primerPunto) {
+          contextoTemporal.moveTo(
+            x * escala,
+            y * escala
+          );
+
+          primerPunto = false;
+        } else {
+          contextoTemporal.lineTo(
+            x * escala,
+            y * escala
+          );
+        }
+      }
+
+      contextoTemporal.closePath();
+      contextoTemporal.fillStyle = "white";
+      contextoTemporal.fill();
+
+      contextoTemporal.restore();
+
+      return extraerPixeles(
+        contextoTemporal,
+        canvasTemporal
+      );
+    }
+
+    /*
+      =====================================================
+      EXTRAER PÍXELES DE UNA FIGURA
+      =====================================================
+    */
+
+    function extraerPixeles(contexto, canvasFuente) {
+      const datos = contexto.getImageData(
+        0,
+        0,
+        canvasFuente.width,
+        canvasFuente.height
+      ).data;
+
+      const puntos = [];
+
+      const separacion =
+        ancho < 500 ? 5 : 6;
+
+      for (
+        let y = 0;
+        y < canvasFuente.height;
+        y += separacion
+      ) {
+        for (
+          let x = 0;
+          x < canvasFuente.width;
+          x += separacion
+        ) {
+          const indice =
+            (y * canvasFuente.width + x) * 4;
+
+          if (datos[indice + 3] > 120) {
+            puntos.push({
+              x,
+              y
+            });
+          }
+        }
+      }
+
+      mezclarArray(puntos);
+
+      return puntos;
+    }
+
+    /*
+      =====================================================
+      APLICAR UNA ETAPA
+      =====================================================
+    */
+
+    function aplicarEtapa(nuevaEtapa, inmediato = false) {
+      etapa = nuevaEtapa;
+
+      let puntos;
+
+      if (etapa === 0) {
+        puntos = crearPuntosDispersos();
+      } else if (etapa === 1) {
+        puntos = obtenerPuntosTexto(FRASES[0]);
+      } else if (etapa === 2) {
+        puntos = obtenerPuntosTexto(FRASES[1]);
+      } else {
+        puntos = obtenerPuntosCorazon();
+      }
+
+      indicadores.forEach((indicador, indice) => {
+        indicador.classList.toggle(
+          "activo",
+          indice === etapa
+        );
+      });
+
+      for (let i = 0; i < particulas.length; i++) {
+        const punto =
+          puntos[i % puntos.length];
+
+        const desplazamiento =
+          i >= puntos.length ? 3 : 0;
+
+        particulas[i].objetivoX =
+          punto.x +
+          (Math.random() - 0.5) * desplazamiento;
+
+        particulas[i].objetivoY =
+          punto.y +
+          (Math.random() - 0.5) * desplazamiento;
+
+        if (inmediato) {
+          particulas[i].x =
+            particulas[i].objetivoX;
+
+          particulas[i].y =
+            particulas[i].objetivoY;
+        }
+      }
+
+      crearDestello();
+    }
+
+    function crearPuntosDispersos() {
+      return particulas.map(() => ({
+        x: Math.random() * ancho,
+        y: Math.random() * alto
+      }));
+    }
+
+    /*
+      =====================================================
+      CAMBIO ENTRE FIGURAS
+      =====================================================
+    */
+
+    function registrarMovimiento(x, y) {
+      const distancia = Math.hypot(
+        x - mouse.anteriorX,
+        y - mouse.anteriorY
+      );
+
+      mouse.anteriorX = x;
+      mouse.anteriorY = y;
+
+      if (!usuarioInteractuo) {
+        usuarioInteractuo = true;
+        intro.classList.add("oculto");
+      }
+
+      movimientoAcumulado += distancia;
+
+      const ahora = performance.now();
+
+      const distanciaNecesaria =
+        etapa === 0 ? 170 : 270;
+
+      if (
+        movimientoAcumulado >= distanciaNecesaria &&
+        ahora - ultimoCambio > 1400
+      ) {
+        movimientoAcumulado = 0;
+        ultimoCambio = ahora;
+
+        const siguienteEtapa =
+          etapa >= 3 ? 1 : etapa + 1;
+
+        aplicarEtapa(siguienteEtapa);
+      }
+    }
+
+    /*
+      =====================================================
+      EFECTO DE DESTELLO
+      =====================================================
+    */
+
+    let intensidadDestello = 0;
+
+    function crearDestello() {
+      intensidadDestello = 0.35;
+    }
+
+    function dibujarDestello() {
+      if (intensidadDestello <= 0) return;
+
+      const gradiente = ctx.createRadialGradient(
+        ancho / 2,
+        alto / 2,
+        0,
+        ancho / 2,
+        alto / 2,
+        Math.max(ancho, alto) * 0.55
+      );
+
+      gradiente.addColorStop(
+        0,
+        `rgba(120, 175, 255, ${intensidadDestello})`
+      );
+
+      gradiente.addColorStop(
+        1,
+        "rgba(0, 0, 0, 0)"
+      );
+
+      ctx.fillStyle = gradiente;
+      ctx.fillRect(0, 0, ancho, alto);
+
+      intensidadDestello *= 0.92;
+    }
+
+    /*
+      =====================================================
+      CONECTAR ESTRELLAS CERCANAS
+      =====================================================
+    */
+
+    function dibujarConexiones() {
+      if (etapa === 0) return;
+
+      ctx.lineWidth = 0.45;
+
+      const salto =
+        ancho < 600 ? 9 : 12;
+
+      const limiteDistancia =
+        ancho < 600 ? 20 : 25;
+
+      for (
+        let i = 0;
+        i < particulas.length;
+        i += salto
+      ) {
+        const actual = particulas[i];
+
+        for (
+          let j = i + salto;
+          j < Math.min(
+            particulas.length,
+            i + salto * 5
+          );
+          j += salto
+        ) {
+          const siguiente = particulas[j];
+
+          const distancia = Math.hypot(
+            actual.x - siguiente.x,
+            actual.y - siguiente.y
+          );
+
+          if (distancia < limiteDistancia) {
+            const alpha =
+              (1 - distancia / limiteDistancia) * 0.22;
+
+            ctx.beginPath();
+            ctx.moveTo(actual.x, actual.y);
+            ctx.lineTo(siguiente.x, siguiente.y);
+
+            ctx.strokeStyle =
+              `rgba(125, 180, 255, ${alpha})`;
+
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    /*
+      =====================================================
+      ANIMACIÓN PRINCIPAL
+      =====================================================
+    */
+
+    function animar(tiempo) {
+      ctx.clearRect(0, 0, ancho, alto);
+
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, ancho, alto);
+
+      dibujarFondo();
+      dibujarConexiones();
+
+      for (const particula of particulas) {
+        particula.actualizar(tiempo);
+        particula.dibujar();
+      }
+
+      dibujarDestello();
+
+      requestAnimationFrame(animar);
+    }
+
+    /*
+      =====================================================
+      EVENTOS DEL MOUSE
+      =====================================================
+    */
+
+    window.addEventListener("pointermove", evento => {
+      mouse.x = evento.clientX;
+      mouse.y = evento.clientY;
+      mouse.activo = true;
+
+      registrarMovimiento(
+        evento.clientX,
+        evento.clientY
+      );
+    });
+
+    window.addEventListener("pointerdown", evento => {
+      mouse.x = evento.clientX;
+      mouse.y = evento.clientY;
+      mouse.activo = true;
+
+      registrarMovimiento(
+        evento.clientX,
+        evento.clientY
+      );
+    });
+
+    window.addEventListener("pointerup", () => {
+      mouse.activo = false;
+    });
+
+    window.addEventListener("pointercancel", () => {
+      mouse.activo = false;
+    });
+
+    window.addEventListener("mouseout", evento => {
+      if (!evento.relatedTarget) {
+        mouse.activo = false;
+      }
+    });
+
+    /*
+      También permite avanzar haciendo clic o tocando,
+      además de mover el dedo.
+    */
+
+    canvas.addEventListener("click", () => {
+      const ahora = performance.now();
+
+      if (ahora - ultimoCambio < 800) return;
+
+      ultimoCambio = ahora;
+      movimientoAcumulado = 0;
+
+      const siguienteEtapa =
+        etapa >= 3 ? 1 : etapa + 1;
+
+      aplicarEtapa(siguienteEtapa);
+
+      intro.classList.add("oculto");
+      usuarioInteractuo = true;
+    });
+
+    /*
+      =====================================================
+      UTILIDADES
+      =====================================================
+    */
+
+    function mezclarArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(
+          Math.random() * (i + 1)
+        );
+
+        [array[i], array[j]] =
+          [array[j], array[i]];
+      }
+    }
+
+    /*
+      =====================================================
+      INICIAR
+      =====================================================
+    */
+
+    window.addEventListener("resize", ajustarCanvas);
+
+    ajustarCanvas();
+    aplicarEtapa(0, true);
+    requestAnimationFrame(animar);
+  </script>
+</body>
+</html>

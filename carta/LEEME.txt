@@ -1,0 +1,15 @@
+CARTA INTERACTIVA - INSTRUCCIONES
+
+1. Abre index.html en tu navegador.
+2. Coloca una canción llamada "musica.mp3" dentro de esta carpeta.
+3. Agrega tus fotos con estos nombres:
+   - foto1.jpg
+   - foto2.jpg
+   - foto3.jpg
+4. Edita el texto de la carta dentro de script.js, en la variable:
+   const letterMessage = `...`;
+5. Cambia "Tu nombre" dentro de index.html.
+6. Para subirlo a GitHub Pages, sube todos los archivos a tu repositorio y activa Pages.
+
+Nota: los navegadores normalmente bloquean la reproducción automática.
+La música comienza después de tocar el sobre, lo cual permite que funcione correctamente.
